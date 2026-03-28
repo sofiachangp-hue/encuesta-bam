@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>¿Cuál FOP debería implementar BAM?</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --navy:  #0d1b3e;
+      --gold:  #d4a017;
+      --blue:  #1a56db;
+      --red:   #c0392b;
+      --teal:  #2e7d6e;
+      --green: #1e7e34;
+      --amber: #b8860b;
+      --white: #ffffff;
+      --light: #e8edf5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Barlow', sans-serif;
+      background: var(--navy);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 820px;
+    }
+
+    /* ── Header ── */
+    .header {
+      margin-bottom: 32px;
+    }
+
+    .header h1 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 800;
+      color: var(--white);
+      line-height: 1.1;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .header h1 span {
+      color: var(--gold);
+      display: block;
+    }
+
+    .header p {
+      margin-top: 14px;
+      color: #b0bdd8;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .header p a {
+      color: var(--white);
+      text-decoration: underline;
+    }
+
+    /* ── Cards grid ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 600px) {
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .cards .card:last-child { grid-column: span 2; }
+    }
+
+    .card {
+      border-radius: 6px;
+      padding: 18px 10px 22px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      border: 3px solid transparent;
+      position: relative;
+      user-select: none;
+    }
+
+    .card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+    .card:active { transform: translateY(-1px); }
+
+    .card.selected {
+      border-color: var(--white);
+      box-shadow: 0 0 0 4px rgba(255,255,255,.25);
+      transform: translateY(-6px);
+    }
+
+    .card .num {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: rgba(255,255,255,.75);
+      margin-bottom: 8px;
+    }
+
+    .card .name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--white);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      line-height: 1.2;
+    }
+
+    .card .check {
+      position: absolute;
+      top: 8px; right: 8px;
+      width: 20px; height: 20px;
+      background: white;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .card.selected .check { opacity: 1; }
+    .card .check svg { width: 12px; height: 12px; }
+
+    /* card colors */
+    .card-1 { background: var(--blue); }
+    .card-2 { background: var(--red); }
+    .card-3 { background: var(--teal); }
+    .card-4 { background: var(--green); }
+    .card-5 { background: var(--amber); }
+
+    /* ── Description area ── */
+    .desc-box {
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      min-height: 64px;
+      color: #cfd8ec;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      transition: opacity 0.2s;
+    }
+    .desc-box.hidden { opacity: 0; }
+
+    /* ── Submit ── */
+    .btn-submit {
+      width: 100%;
+      padding: 16px;
+      background: var(--gold);
+      color: var(--navy);
+      border: none;
+      border-radius: 6px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-submit:hover:not(:disabled) { background: #e6b520; transform: translateY(-2px); }
+    .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Toast ── */
+    .toast {
+      margin-top: 18px;
+      padding: 14px 20px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      display: none;
+      text-align: center;
+    }
+    .toast.success { background: rgba(30,126,52,.3); color: #7fffaa; border: 1px solid #1e7e34; display: block; }
+    .toast.error   { background: rgba(192,57,43,.3);  color: #ffaaaa; border: 1px solid #c0392b; display: block; }
+
+
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <h1>¿Cuál FOP debería<span>implementar BAM?</span></h1>
+    <p>Selecciona la idea que consideras más estratégica <a href="#">para BAM</a> y envía tu voto.</p>
+  </div>
+
+  <div class="cards" id="cards">
+    <div class="card card-1" data-id="1" data-name="TALENT FLOW" onclick="selectCard(this)">
+      <div class="check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="#1a56db" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="num">01</div>
+      <div class="name">Talent Flow</div>
+    </div>
+    <div class="card card-2" data-id="2" data-name="SENTINEL" onclick="selectCard(this)">
+      <div class="check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="num">02</div>
+      <div class="name">Sentinel</div>
+    </div>
+    <div class="card card-3" data-id="3" data-name="MOBIWORK" onclick="selectCard(this)">
+      <div class="check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="#2e7d6e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="num">03</div>
+      <div class="name">Mobiwork</div>
+    </div>
+    <div class="card card-4" data-id="4" data-name="CAREER PATH" onclick="selectCard(this)">
+      <div class="check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="#1e7e34" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="num">04</div>
+      <div class="name">Career Path</div>
+    </div>
+    <div class="card card-5" data-id="5" data-name="FLIGHT RISK" onclick="selectCard(this)">
+      <div class="check"><svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" fill="none" stroke="#b8860b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="num">05</div>
+      <div class="name">Flight Risk</div>
+    </div>
+  </div>
+
+  <div class="desc-box hidden" id="descBox"></div>
+
+  <button class="btn-submit" id="btnSubmit" onclick="submitVote()" disabled>SELECCIONA UNA OPCIÓN</button>
+
+  <div class="toast" id="toast"></div>
+
+
+
+</div>
+
+<script>
+  // ───────────────────────────────────────────────
+  // 🔧 CONFIGURACIÓN — cambia esta URL por la de
+  //    tu Google Apps Script Web App (ver instrucciones)
+  // ───────────────────────────────────────────────
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxPMJ7JG6P8WfQv1pxbqHI_pxW-cU2wrrPi0IhvudQJVTZ4xm-vlAs7A0QLc_nc5jTADg/exec";
+
+  const descriptions = {
+    1: "🔄 ¿Y si BAM pudiera saber, desde el primer día, quién tiene potencial de quedarse y crecer? Talent Flow conecta los datos de contratación, onboarding y capacitación en un solo sistema para que las decisiones de talento sean predictivas — no reactivas.",
+    2: "🔎 El burnout no aparece de golpe: se acumula en silencio. Sentinel combina señales que BAM ya tiene — horas trabajadas, ausencias, vacaciones no tomadas, resultados de clima — para detectar agotamiento antes de que se convierta en renuncia o caída de desempeño.",
+    3: "🗺️ El tiempo de trabajo no empieza en la oficina, empieza en el traslado. Mobiwork analiza la ubicación, distancia y modalidad de cada colaborador para recomendar el esquema de trabajo ideal — presencial, híbrido o remoto — con base en datos, no en supuestos.",
+    4: "🧭 ¿Sabe cada colaborador de BAM hacia dónde puede crecer dentro del banco? Career Path genera rutas de desarrollo personalizadas cruzando las competencias actuales de cada persona con las vacantes disponibles y las brechas que necesita cerrar.",
+    5: "⚠️ BAM sabe cuánta rotación tuvo el año pasado, pero no quién se irá el próximo trimestre. Flight Risk construye un score de probabilidad de renuncia por colaborador, usando datos de desempeño, engagement y comportamiento, para actuar antes de perder el talento.",
+  };
+
+  const colors = { 1:"#1a56db", 2:"#c0392b", 3:"#2e7d6e", 4:"#1e7e34", 5:"#b8860b" };
+  let selected = null;
+  let voted = false;
+
+  function selectCard(el) {
+    if (voted) return;
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    selected = { id: el.dataset.id, name: el.dataset.name };
+
+    const descBox = document.getElementById('descBox');
+    descBox.textContent = descriptions[selected.id];
+    descBox.classList.remove('hidden');
+
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = false;
+    btn.textContent = `VOTAR POR ${selected.name}`;
+  }
+
+  async function submitVote() {
+    if (!selected || voted) return;
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = true;
+    btn.textContent = "ENVIANDO...";
+
+    try {
+      const params = new URLSearchParams({
+        fop_id: selected.id,
+        fop_name: selected.name,
+        timestamp: new Date().toISOString()
+      });
+      await fetch(APPS_SCRIPT_URL + "?" + params.toString(), {
+        method: "GET",
+        mode: "no-cors"
+      });
+
+      voted = true;
+      showToast("¡Gracias! Tu voto fue registrado correctamente.", "success");
+      btn.textContent = "✓ VOTO REGISTRADO";
+      document.querySelectorAll('.card').forEach(c => {
+        if (!c.classList.contains('selected')) c.style.opacity = "0.4";
+        c.style.cursor = "default";
+      });
+
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = `VOTAR POR ${selected.name}`;
+      showToast("Error al enviar. Verifica la URL del script.", "error");
+    }
+  }
+
+  function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type}`;
+    setTimeout(() => t.className = 'toast', 5000);
+  }
+
+
+</script>
+
+</body>
+</html>
